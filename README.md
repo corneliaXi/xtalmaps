@@ -2,7 +2,7 @@
 
 [![license](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 ![Ashita v4](https://img.shields.io/badge/Ashita-v4-8a5a2b)
-![version 1.0](https://img.shields.io/badge/version-1.0-green)
+![version 1.1](https://img.shields.io/badge/version-1.1-green)
 
 A map for XI, for Ashita v4, drawn with the game's own windows. Its main inspiration is the **map of XIV**: one window where you browse any area, see your teleports and click to move from map to map.
 
@@ -24,6 +24,8 @@ xtalmaps opens the map of any area, shows which teleports your character has unl
 - [Uberwarp integration](#uberwarp-integration)
 - [Routes](#routes)
 - [NPCs](#npcs)
+- [Notorious monsters](#notorious-monsters)
+- [Chests, coffers and lost articles](#chests-coffers-and-lost-articles)
 - [Shops](#shops)
 - [Leveling Guidance](#leveling-guidance)
 - [Appearance and options](#appearance-and-options)
@@ -43,6 +45,9 @@ xtalmaps opens the map of any area, shows which teleports your character has unl
 - Faster routes you cannot use yet, and what to unlock to use them
 - Clickable exits to the next area, and letters that link the maps of the same dungeon
 - More than 4,000 NPCs with their roles
+- The usual places of about 1,700 notorious monsters, in 154 areas
+- The possible places of treasure chests and coffers in 38 areas, and of lost articles in 12
+- Portals to Escha, Reisenjima, Al'Taieu, the past and Abyssea
 - Search by item or NPC across 321 vendors, with approximate prices
 - 59 leveling camps by level range, based on the BG Wiki guide
 - The eight window styles and the chat font of the game, following your Config or fixed on the one you prefer
@@ -55,7 +60,7 @@ You need **Ashita v4** and the English client. xtalmaps works on Ashita's interf
 
 On interface 4.16, after changing **Window scale** type `/addon reload xtalmaps` to make the text sharp again.
 
-1. Download `xtalmaps-1.0.zip` from the [latest release](https://github.com/corneliaXi/xtalmaps/releases/latest) and extract it.
+1. Download `xtalmaps-1.1.zip` from the [latest release](https://github.com/corneliaXi/xtalmaps/releases/latest) and extract it.
 2. Copy the `xtalmaps` folder into Ashita's `addons` folder.
 3. In game, type:
 
@@ -183,6 +188,32 @@ Up to three faster routes that need a teleport you do not have are listed too, f
 
 Each dot is an NPC, colored by type: shops, guilds, services, quests, missions and others. Point at one to see its name and role. The people button hides them all, and the layers button hides them by type.
 
+## Notorious monsters
+
+![Pointing at a notorious monster in Valkurm Dunes, with the squares it roams highlighted](docs/monsters.png)
+
+The skull button shows where notorious monsters usually appear. It is off by default.
+
+- **Red** ones appear by themselves. **Purple** ones have to be called, or need a condition such as a quest, an item or the weather.
+- Point at one to see its level, what makes it appear (the item to trade, the quest, the weather or the monster it replaces) and its usual place. Some conditions are not known yet, and those say so in general terms. If it roams an area, the squares are highlighted.
+- The place is fixed: it does not tell if the monster is there now.
+
+The layers button hides each color. It also has **Map letters and numbers always in view**, on by default, which keeps the grid at the edge of the map when you zoom in.
+
+## Chests, coffers and lost articles
+
+![Chests and coffers in Crawlers' Nest, with the key a coffer needs](docs/chests.png)
+
+The box button shows where treasure chests, treasure coffers and lost articles may be. It is off by default.
+
+- **Brown** boxes are chests, **gold** boxes are coffers, and **blue rings** are lost articles.
+- **These are possible places only.** They move, and the map does not tell where they are now. The tooltip says so too.
+- Point at a chest or coffer to see the key it needs. Point at a lost article to see its assignment and highlight the squares where it was seen.
+
+![A lost article in Ceizak Battlegrounds, with the squares where it was seen highlighted](docs/lost-article.png)
+
+The layers button hides each kind.
+
 ## Shops
 
 ![Searching for an item, and the stock of a vendor](docs/shops.png)
@@ -258,8 +289,8 @@ AshitaCore:GetChatManager():QueueCommand(1, '/xmaps route castle oztroja');
 - Areas that need a mission, a pass or an expansion say "May require". Some passages with a key, a door or a quest of their own may not be marked.
 - Areas with special entrances, such as Dynamis, Abyssea and the past, may have no route.
 - Long lists in the game's menus, such as some Unity levels, may need "Next page." without xtalmaps saying so.
-- NPCs, shops and enemy levels come from the LandSandBoat project, so some details may differ from your game.
-- Teleports, NPCs, shops and the guide follow the standard game. Anything your server changed, moved or added is not on the map.
+- NPCs, notorious monsters, chests, coffers, shops and enemy levels come from the LandSandBoat project, so some details may differ from your game.
+- Teleports, NPCs, notorious monsters, shops and the guide follow the standard game. Anything your server changed, moved or added is not on the map.
 - Other client languages have not been tested.
 
 ## What it reads and sends

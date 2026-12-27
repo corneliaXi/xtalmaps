@@ -8,7 +8,7 @@
 
 addon.name    = 'xtalmaps';
 addon.author  = 'corneliaXi';
-addon.version = '1.0';
+addon.version = '1.1';
 addon.desc    = 'XIV-style map with the teleports your character has unlocked.';
 addon.link    = 'https://github.com/corneliaXi/xtalmaps';
 
@@ -25,7 +25,9 @@ local fonts    = require 'lib.fonts';
 
 local DEFAULTS = T{
     list = true, list_h = 104, labels = false, exits = true, links = true, only_open = false, route_show = 'all',
-    uberwarp = false, confirm = false, lock = false, icon = 1.0, hidden = T{ }, npcs = true, npc_off = T{ }, page = 'tele', level_h = 240,
+    uberwarp = false, confirm = false, lock = false, icon = 1.0, hidden = T{ }, npcs = true, npc_off = T{ },
+    nms = false, nm_wild = true, nm_called = true,
+    boxes = false, box_chest = true, box_coffer = true, box_lost = true, border = true, page = 'tele', level_h = 240,
     style = 0, opacity = 0.96, font = 'FFXI',      -- style 0: same as the game
     compact = false, full_w = 760, full_h = 760,   -- collapsed window, and the size to go back to
     scale = 0.85, scaled = 1.0,      -- chosen scale, and the scale the window is at now

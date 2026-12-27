@@ -22,6 +22,8 @@ local ICONS = {
     ICON_FA_LIST           = '\xef\x80\xba', ICON_FA_LOCK            = '\xef\x80\xa3', ICON_FA_LOCK_OPEN = '\xef\x8f\x81',
     ICON_FA_PAPER_PLANE    = '\xef\x87\x98', ICON_FA_PERSON_WALKING  = '\xef\x95\x94', ICON_FA_ROTATE_LEFT = '\xef\x8b\xaa',
     ICON_FA_ROUTE          = '\xef\x93\x97', ICON_FA_SHIP            = '\xef\x88\x9a', ICON_FA_USERS     = '\xef\x83\x80',
+    ICON_FA_SKULL          = '\xef\x95\x8c',
+    ICON_FA_BOX            = '\xef\x91\xa6',
     ICON_FA_XMARK          = '\xef\x80\x8d',
     ICON_FA_LOCATION_CROSSHAIRS = '\xef\x81\x9b',       -- the plain crosshairs: the original is newer than that font
 };

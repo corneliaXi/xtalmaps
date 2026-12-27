@@ -12,6 +12,8 @@ local REGIONS = require 'data.regions';
 local EXITS   = require 'data.exits';
 local LINKS   = require 'data.links';
 local NPCS    = require 'data.npcs';
+local NMS     = require 'data.nms';
+local BOXES   = require 'data.treasure';
 local route   = require 'lib.route';
 local shops   = require 'lib.shops';
 local skin    = require 'lib.skin';
@@ -57,6 +59,18 @@ end
 
 local TITLE_H, FOOT_H, STRIP_W, PAD = 30, 24, 40, 8;
 local ZOOM_MAX = 10;
+local NM_HOW = {
+    w = 'Appears by itself from time to time', p = 'Sometimes takes the place of a common monster',
+    c = 'Called at a ??? or by an NPC', m = 'Appears in a quest or mission', f = 'Caught by fishing',
+    x = 'Only appears under certain conditions',
+};
+local NM_WILD = { w = true, p = true };
+-- Chests, coffers and lost articles: name, option, and the warning that the place is only a possibility.
+local BOX = {
+    c = { 'Treasure Chest', 'box_chest', 'Possible place only: it may not be here now' },
+    o = { 'Treasure Coffer', 'box_coffer', 'Possible place only: it may not be here now' },
+    l = { 'Lost Article', 'box_lost', 'Possible places only: it moves once taken' },
+};
 local COMPACT_H = 40;     -- height of the collapsed window: only the title bar
 
 local exits_by_zone, region_of = { }, { };
@@ -224,6 +238,19 @@ local function tip(lines)
     imgui.PopStyleVar();
 end
 
+-- What a chest, coffer or lost article needs, and where it was seen.
+local function box_lines(b)
+    local info = BOXES[view.zone];
+    if (b[4] == 'l') then
+        local at = { };
+        for _, q in ipairs(b[5]) do at[#at + 1] = ('%s-%d'):format(string.char(64 + q[1]), q[2]); end
+        return 'For the assignment ' .. info.quest, 'Seen at: ' .. table.concat(at, ', ');
+    end
+    local n = 0;
+    for _, o in ipairs(info) do if (o[4] == b[4]) then n = n + 1; end end
+    return 'Needs: ' .. (b[4] == 'c' and info.chest or info.coffer), ('One of %d possible places in this area'):format(n);
+end
+
 local WHITE, DIM = theme.tone.white, theme.tone.dim;
 local GOOD, WARN = { 0.55, 0.90, 0.51, 1 }, { 1.00, 0.80, 0.43, 1 };
 
@@ -368,7 +395,7 @@ local function step_text(st)
     elseif (st.kind == 'boat') then
         return ICON_FA_SHIP, ('%s to %s'):format(st.name, ui.zone_name(st.to)), ui.zone_name(st.z);
     end
-    return ICON_FA_PERSON_WALKING, ('Head to %s'):format(ui.zone_name(st.to)), 'exit in ' .. ui.zone_name(st.z);
+    return ICON_FA_PERSON_WALKING, ('Head to %s'):format(ui.zone_name(st.to)), (st.portal and st.portal .. ' in ' or 'exit in ') .. ui.zone_name(st.z);
 end
 
 -- What to do to unlock a teleport missing from the path.
@@ -1420,7 +1447,7 @@ local function draw_strip(x, y, h)
     if (icon_button('##back', x, y, b, b, ICON_FA_ROTATE_LEFT, 'Back to the previous map', false, #history == 0)) then back(); end
     y = y + b + gap;
 
-    local sh = clamp(bottom - y - 2 * 26 - 5 * (b + gap) - 14, 24, 190);
+    local sh = clamp(bottom - y - 2 * 26 - 7 * (b + gap) - 14, 24, 190);
     if (icon_button('##zoom_in', x, y, b, 22, '+', 'Zoom in')) then zoom_at(view.zoom * 1.35); end
     y = y + 25;
     imgui.SetCursorScreenPos({ x + 6, y });
@@ -1435,13 +1462,15 @@ local function draw_strip(x, y, h)
     end
     y = y + b + gap;
     toggle('##npcs', ICON_FA_USERS, cfg.npcs and 'Hide NPCs' or 'Show NPCs', 'npcs');
+    toggle('##nms', ICON_FA_SKULL, cfg.nms and 'Hide notorious monsters' or 'Show notorious monsters', 'nms');
+    toggle('##boxes', ICON_FA_BOX, cfg.boxes and 'Hide chests, coffers and lost articles' or 'Show chests, coffers and lost articles', 'boxes');
     toggle('##labels', ICON_FA_FONT, 'Show exit names on the map', 'labels');
     if (icon_button('##leg', x, y, b, b, ICON_FA_LAYER_GROUP, 'Choose what shows on the map')) then imgui.OpenPopup('##layers'); end
     local ly = y;
     y = y + b + gap;
     toggle('##lock', cfg.lock and ICON_FA_LOCK or ICON_FA_LOCK_OPEN, cfg.lock and 'Window locked: click to unlock' or 'Lock the window in place', 'lock');
 
-    if (begin_popup('##layers', x + b + 8, math.max(0, ly - 400))) then
+    if (begin_popup('##layers', x + b + 8, math.max(0, ly - 560))) then
         imgui.TextUnformatted('Show on the map');
         imgui.Separator();
         for _, s in ipairs(travel.order) do
@@ -1470,6 +1499,32 @@ local function draw_strip(x, y, h)
             on = { not cfg.npc_off[kd] };
             if (imgui.Checkbox('NPC: ' .. theme.npc[kd][2] .. '##npc' .. kd, on)) then cfg.npc_off[kd] = (not on[1]) or false; ui.dirty = true; end
         end
+        for _, o in ipairs({ { 'nm_wild', 'NM: appears by itself' }, { 'nm_called', 'NM: needs to be called, or a condition' } }) do
+            px, py = imgui.GetCursorScreenPos();
+            theme.monster(imgui.GetWindowDrawList(), px + 10, py + 11, o[1] == 'nm_called', 4);
+            imgui.SetCursorScreenPos({ px + 26, py });
+            on = { cfg[o[1]] };
+            if (imgui.Checkbox(o[2], on)) then
+                cfg[o[1]] = on[1];
+                if (on[1]) then cfg.nms = true; end
+                ui.dirty = true;
+            end
+        end
+        for _, k in ipairs({ 'c', 'o', 'l' }) do
+            local o = BOX[k];
+            px, py = imgui.GetCursorScreenPos();
+            theme.chest(imgui.GetWindowDrawList(), px + 10, py + 11, k, 4);
+            imgui.SetCursorScreenPos({ px + 26, py });
+            on = { cfg[o[2]] };
+            if (imgui.Checkbox(o[1] .. '##' .. o[2], on)) then
+                cfg[o[2]] = on[1];
+                if (on[1]) then cfg.boxes = true; end
+                ui.dirty = true;
+            end
+        end
+        imgui.Separator();
+        on = { cfg.border };
+        if (imgui.Checkbox('Map letters and numbers always in view', on)) then cfg.border = on[1]; ui.dirty = true; end
         imgui.EndPopup();
     end
 end
@@ -1540,6 +1595,16 @@ local function draw_map(x, y, w, h)
         theme.text(dl, cx - tw / 2, cy - 8, c.text, s, c.outline);
     end
 
+    -- Letters and numbers of the grid, kept at the edge while the real ones are out of view.
+    local pointed = hovered;
+    local band = { };
+    if (cfg.border) then
+        local t = imgui.GetFontSize() + 4;
+        if (sy(512) > y + h + 1) then band.y = y + h - t; end
+        if (sx(512) > x + w + 1) then band.x = x + w - t; end
+        if ((band.y and my >= band.y) or (band.x and mx >= band.x)) then hovered = false; end
+    end
+
     local r = 10 * cfg.icon * clamp(0.85 + view.zoom * 0.06, 0.9, 1.25);
     local hit, hit_exit, best = nil, nil, 1e9;
 
@@ -1593,6 +1658,56 @@ local function draw_map(x, y, w, h)
         end
     end
 
+    local function squares(list, col)
+        for _, q in ipairs(list) do
+            dl:AddRectFilled({ sx(q[1] * 32 - 16), sy(q[2] * 32 - 16) }, { sx(q[1] * 32 + 16), sy(q[2] * 32 + 16) }, col, 0);
+        end
+    end
+
+    -- Chests, coffers and lost articles: every place where they may be.
+    local box;
+    if (cfg.boxes) then
+        local r, best = clamp(3 + view.zoom * 0.6, 3.6, 6), 1e9;
+        local list = { };
+        for _, b in ipairs(BOXES[view.zone] or { }) do
+            if (b[3] == view.floor and cfg[BOX[b[4]][2]]) then
+                local px, py = maps.project(m, b[1], b[2]);
+                local bx, by = sx(px), sy(py);
+                if (bx > x and bx < x + w and by > y and by < y + h) then
+                    list[#list + 1] = { b, bx, by };
+                    local d = (bx - mx) ^ 2 + (by - my) ^ 2;
+                    if (hovered and hit == nil and d <= (r + 4) ^ 2 and d < best) then box, best = b, d; end
+                end
+            end
+        end
+        if (box ~= nil and box[5] ~= nil) then squares(box[5], theme.rgba(40, 190, 215, 0.26)); end
+        for _, q in ipairs(list) do theme.chest(dl, q[2], q[3], q[1][4], q[1] == box and r + 2 or r); end
+        if (box ~= nil) then npc = nil; end
+    end
+
+    -- Notorious monsters: usual place, and the squares they roam when pointed at.
+    local nm;
+    if (cfg.nms) then
+        local nr, nbest = clamp(3 + view.zoom * 0.6, 3.6, 6), 1e9;
+        local list = { };
+        for _, n in ipairs(NMS[view.zone] or { }) do
+            if (has(n[3], view.floor) and cfg[NM_WILD[n[7]] and 'nm_wild' or 'nm_called']) then
+                local px, py = maps.project(m, n[1], n[2]);
+                local nx, ny = sx(px), sy(py);
+                if (nx > x and nx < x + w and ny > y and ny < y + h) then
+                    list[#list + 1] = { n, nx, ny };
+                    local d = (nx - mx) ^ 2 + (ny - my) ^ 2;
+                    if (hovered and hit == nil and d <= (nr + 4) ^ 2 and d < nbest) then nm, nbest = n, d; end
+                end
+            end
+        end
+        if (nm ~= nil and nm[8] ~= nil and nm[3][1] == view.floor) then
+            squares(nm[8], theme.rgba(255, 70, 40, 0.22));
+        end
+        for _, q in ipairs(list) do theme.monster(dl, q[2], q[3], not NM_WILD[q[1][7]], q[1] == nm and nr + 2 or nr); end
+        if (nm ~= nil) then npc, box = nil, nil; end
+    end
+
     -- Vendor open in the panel, and the line to it when already in the zone.
     local aim = shop.sel or gps.npc;
     if (aim ~= nil and aim.z == view.zone and has(aim.npc[3], view.floor)) then
@@ -1627,14 +1742,25 @@ local function draw_map(x, y, w, h)
     local labels = { };
     if (cfg.exits) then
         for _, e in ipairs(exits_by_zone[view.zone] or { }) do
-            if (has(e.f, view.floor)) then
+            if (has(e.f, view.floor) and (not e.d or cfg.hidden.aw)) then
                 local px, py = maps.project(m, e.x, e.y);
-                local ex, ey = sx(px), sy(py);
+                local ex, ey = sx(px) + (e.s and 20 or 0), sy(py);
+                if (e.p) then
+                    -- a portal next to a teleport steps aside, so both can be seen and clicked
+                    for _, q in ipairs(shown) do
+                        local dx, dy = ex - q.x, ey - q.y;
+                        local d, need = math.sqrt(dx * dx + dy * dy), r + 11;
+                        if (d < need) then
+                            if (d < 1) then dx, dy, d = 1, 0, 1; end
+                            ex, ey = q.x + dx / d * need, q.y + dy / d * need;
+                        end
+                    end
+                end
                 local hot = hovered and hit == nil and (ex - mx) ^ 2 + (ey - my) ^ 2 <= 100;
                 if (hot) then hit_exit = e; end
-                theme.exit(dl, ex, ey, px - 256, py - 256, 6.5, hot);
+                if (e.p) then theme.portal(dl, ex, ey, 7, hot); else theme.exit(dl, ex, ey, px - 256, py - 256, 6.5, hot); end
                 if (cfg.labels) then
-                    local s  = ui.zone_name(e.t);
+                    local s  = e.l or ui.zone_name(e.t);
                     local tw = imgui.CalcTextSize(s);
                     local lx, ly = clamp(ex - tw / 2, x + 4, x + w - tw - 4), ey + 9;
                     if (ly > y + h - 20) then ly = ey - 26; end
@@ -1700,6 +1826,36 @@ local function draw_map(x, y, w, h)
         theme.arrow(dl, sx(px), sy(py), here.yaw or 0, 9);
     end
 
+    if (band.x or band.y) then
+        local fs, right, low = imgui.GetFontSize(), band.x or x + w, band.y or y + h;
+        local paper, ink = theme.rgba(236, 214, 164, 0.94), theme.rgba(84, 52, 22);
+        if (band.y) then
+            dl:AddRectFilled({ x, band.y }, { x + w, y + h }, paper);
+            dl:AddLine({ x, band.y }, { right, band.y }, ink, 1.5);
+        end
+        if (band.x) then
+            dl:AddRectFilled({ band.x, y }, { x + w, low }, paper);
+            dl:AddLine({ band.x, y }, { band.x, low }, ink, 1.5);
+        end
+        for i = 1, 15 do
+            -- the letter stays inside the part of its square that is in view
+            if (band.y) then
+                local a, b = math.max(x, sx(i * 32 - 16)), math.min(right, sx(i * 32 + 16));
+                local s = string.char(64 + i);
+                local tw = imgui.CalcTextSize(s);
+                if (b - a >= tw + 4) then dl:AddText({ (a + b - tw) / 2, band.y + 2 }, ink, s); end
+                if (b > x and b < right) then dl:AddLine({ b, band.y }, { b, y + h }, ink, 1.5); end
+            end
+            if (band.x) then
+                local a, b = math.max(y, sy(i * 32 - 16)), math.min(low, sy(i * 32 + 16));
+                local s = tostring(i);
+                local tw = imgui.CalcTextSize(s);
+                if (b - a >= fs + 2) then dl:AddText({ (band.x + x + w - tw) / 2 + 1, (a + b - fs) / 2 }, ink, s); end
+                if (b > y and b < low) then dl:AddLine({ band.x, b }, { x + w, b }, ink, 1.5); end
+            end
+        end
+    end
+
     dl:PopClipRect();
 
     if (hit ~= nil) then
@@ -1717,11 +1873,25 @@ local function draw_map(x, y, w, h)
         if (clicked) then goto_link(view.zone, hit_link, hit_link_i); end
     elseif (hit_exit ~= nil) then
         imgui.SetMouseCursor(ImGuiMouseCursor_Hand);
-        local lines = { { 'Exit to ' .. ui.zone_name(hit_exit.t), WHITE } };
+        local lines = { { (hit_exit.p and hit_exit.p .. ' to ' or 'Exit to ') .. (hit_exit.l or ui.zone_name(hit_exit.t)), WHITE } };
+        if (hit_exit.n) then lines[#lines + 1] = { 'Needs: ' .. hit_exit.n, WARN }; end
         if (hit_exit.o) then lines[#lines + 1] = { 'Way out only: use the other entrance to go in', WARN }; end
         lines[#lines + 1] = { 'Click to view that map', DIM };
         tip(lines);
         if (clicked) then ui.goto_zone(hit_exit.t, hit_exit.tf); end
+    elseif (nm ~= nil) then
+        local at = { };
+        for _, q in ipairs(nm[8] or { }) do at[#at + 1] = ('%s-%d'):format(string.char(64 + q[1]), q[2]); end
+        if (#at == 0) then at[1] = maps.grid(maps.project(m, nm[1], nm[2])); end
+        while (#at > 8) do table.remove(at); at.more = true; end
+        local lines = { { nm[4], WHITE } };
+        if (nm[6] > 0) then lines[2] = { nm[5] == nm[6] and ('NM, Lv. %d'):format(nm[5]) or ('NM, Lv. %d to %d'):format(nm[5], nm[6]), DIM }; end
+        lines[#lines + 1] = { nm[9] or NM_HOW[nm[7]], NM_WILD[nm[7]] and GOOD or WARN };
+        if (#at > 0) then lines[#lines + 1] = { 'Usual place: ' .. table.concat(at, ', ') .. (at.more and '...' or ''), DIM }; end
+        tip(lines);
+    elseif (box ~= nil) then
+        local need, where = box_lines(box);
+        tip({ { BOX[box[4]][1], WHITE }, { need, DIM }, { BOX[box[4]][3], WARN }, { where, DIM } });
     elseif (npc ~= nil) then
         local s = shops.get(view.zone, npc[4]);
         local lines = { { npc[4], WHITE }, { npc[5] ~= '' and npc[5] or (s and s.kind) or 'Role unknown', DIM } };
@@ -1737,7 +1907,7 @@ local function draw_map(x, y, w, h)
 
     -- Destinations without a fixed point on the map (Unity Warp).
     if (#loose > 0) then
-        local bx, by = x + 8, y + h - 34;
+        local bx, by = x + 8, (band.y or y + h) - 34;
         for _, q in ipairs(loose) do
             local s  = q.p.n;
             local bw = imgui.CalcTextSize(s) + 40;
@@ -1753,7 +1923,7 @@ local function draw_map(x, y, w, h)
         end
     end
 
-    if (hovered) then return maps.grid((mx - cx) / k + view.x, (my - cy) / k + view.y); end
+    if (pointed) then return maps.grid((mx - cx) / k + view.x, (my - cy) / k + view.y); end
     return nil;
 end
 

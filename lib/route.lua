@@ -20,6 +20,7 @@ local WARP    = 25;         -- menu + teleport loading
 local BOAT    = 900;        -- waiting + trip
 local HASSLE  = 40;         -- each teleport has to save more than this; not part of the time shown
 local LOCKED  = 300;        -- weight of each teleport to unlock: prefers the path that asks for fewer
+local PORTAL  = 5000;       -- weight of each portal that needs story progress: only when nothing else gets there
 local UNKNOWN = 60;         -- when the arrival position is not known
 
 -- Areas the game only opens with story progress or an expansion.
@@ -30,6 +31,7 @@ needs('Promathia missions', { 24, 25, 26, 27, 28, 29, 30, 32, 33, 34, 35, 9, 16,
 needs('Aht Urhgan access', { 48, 50, 51, 52, 53, 54, 61, 62, 65, 68, 72, 79 });
 needs('Adoulin access', { 256, 257, 258, 260, 261, 262, 263, 265, 266, 267, 268, 269, 270, 272, 273, 274, 276, 281 });
 needs('Rhapsodies missions (Song of Hope)', { 291 });
+needs('Rhapsodies missions', { 288, 289 });
 
 -- Dungeons have corridors and doors: they count as a longer walk than open field.
 local DUNGEON = { };
@@ -144,8 +146,9 @@ local function solve(from, target, opt, dests)
                 for i, e in ipairs(exits_of[a.z] or { }) do
                     local id = ('e%d.%d%s'):format(a.z, i, a.shut and '!' or '');
                     if (not done[id]) then
-                        add({ id = id, shut = a.shut, pen = a.pen, cost = a.cost + walk(a, e.x, e.y, e.f) + ZONING, z = e.t, x = e.ax, y = e.ay, f = e.tf and { e.tf } or nil, prev = a,
-                            step = { kind = 'exit', z = a.z, to = e.t, x = e.x, y = e.y, f = e.f, sx = a.x, sy = a.y, sf = a.f } });
+                        local extra = e.p and PORTAL or 0;
+                        add({ id = id, shut = a.shut, pen = a.pen + extra, cost = a.cost + walk(a, e.x, e.y, e.f) + ZONING + extra, z = e.t, x = e.ax, y = e.ay, f = e.tf and { e.tf } or nil, prev = a,
+                            step = { kind = 'exit', need = e.t ~= 291 and NEEDS[e.t] ~= e.n and e.n or nil, portal = e.p, z = a.z, to = e.t, x = e.x, y = e.y, f = e.f, sx = a.x, sy = a.y, sf = a.f } });
                     end
                 end
                 if (not opt.walk) then

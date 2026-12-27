@@ -166,6 +166,39 @@ function t.dot(dl, x, y, kind, r)
     dl:AddCircleFilled({ x, y }, r, t.npc[kind][1], 10);
 end
 
+-- Notorious monster: a diamond. Red ones appear by themselves, purple ones have to be called.
+t.nm = { wild = rgba(232, 52, 44), called = rgba(172, 92, 240) };
+function t.monster(dl, x, y, called, r)
+    local function diamond(k, col) dl:AddQuadFilled({ x, y - k }, { x + k, y }, { x, y + k }, { x - k, y }, col); end
+    diamond(r + 3, rgba(30, 14, 14, 0.95));
+    diamond(r + 1.4, rgba(255, 244, 220));
+    diamond(r, called and t.nm.called or t.nm.wild);
+end
+
+-- Chest (brown), coffer (gold) or lost article (blue ring).
+function t.chest(dl, x, y, kind, r)
+    local dark = rgba(24, 16, 10, 0.95);
+    if (kind == 'l') then
+        dl:AddCircleFilled({ x, y }, r + 2.6, dark, 20);
+        dl:AddCircleFilled({ x, y }, r + 1, rgba(74, 214, 226), 20);
+        dl:AddCircleFilled({ x, y }, r * 0.45, dark, 12);
+        return;
+    end
+    local w, h = r + 1.5, r * 0.8 + 1;
+    dl:AddRectFilled({ x - w - 1.5, y - h - 1.5 }, { x + w + 1.5, y + h + 1.5 }, dark, 2.5);
+    dl:AddRectFilled({ x - w, y - h }, { x + w, y - 0.6 }, kind == 'c' and rgba(190, 114, 56) or rgba(255, 218, 92), 1.5);
+    dl:AddRectFilled({ x - w, y + 0.6 }, { x + w, y + h }, kind == 'c' and rgba(142, 80, 36) or rgba(222, 166, 44), 1);
+    dl:AddRectFilled({ x - 1.4, y - 1.8 }, { x + 1.4, y + 1.8 }, rgba(250, 245, 230), 0);
+end
+
+-- Portal to another area.
+function t.portal(dl, x, y, r, hot)
+    dl:AddCircleFilled({ x, y }, r + 3, t.c.exit_dark, 24);
+    dl:AddCircleFilled({ x, y }, r + 1, hot and t.c.white or t.c.exit, 24);
+    dl:AddCircleFilled({ x, y }, r - 1.6, t.c.exit_dark, 24);
+    dl:AddCircleFilled({ x, y }, r - 4, hot and t.c.white or t.c.exit, 16);
+end
+
 -- Dashed route line.
 function t.dashes(dl, x1, y1, x2, y2, shift)
     local dx, dy = x2 - x1, y2 - y1;

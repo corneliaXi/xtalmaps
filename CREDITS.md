@@ -7,7 +7,8 @@ xtalmaps is under the GPL-3.0 (see `LICENSE`), with one exception:
 ## Data
 
 - **[Uberwarp](https://github.com/ThornyFFXI/Uberwarp)**, by ThornyFFXI (GPL-3.0): positions, names and unlock bits of the destinations. It is also the optional plugin that does the teleporting.
-- **[LandSandBoat](https://github.com/LandSandBoat/server)** (GPL-3.0): zone exits, docks, NPC positions and roles, shop items and prices, enemy levels and positions.
+- **[LandSandBoat](https://github.com/LandSandBoat/server)** (GPL-3.0): zone exits, portals, docks, notorious monsters, chests and coffers, NPC positions and roles, shop items and prices, enemy levels and positions.
+- What calls about 40 of the notorious monsters of Abyssea, and how Voidwatch, Unity Wanted and Geas Fete work, was checked on BG Wiki and FFXIclopedia. The squares of the lost articles also come from there.
 - **UberGuide**, by rockerudon (MIT): reference for the numbers of the teleport menus. License below.
 
 ## Reference only, no code used
